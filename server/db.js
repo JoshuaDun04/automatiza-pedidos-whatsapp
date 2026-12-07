@@ -93,6 +93,16 @@ const MIGRACOES = [
   );
   CREATE INDEX idx_pedido_historico_pedido ON pedido_historico (pedido_id);
   `,
+  // Conversas do WhatsApp em andamento, para sobreviverem a um reinício do PC.
+  `
+  CREATE TABLE conversas (
+    restaurante_id INTEGER NOT NULL REFERENCES restaurantes(id),
+    whatsapp_jid TEXT NOT NULL,
+    dados TEXT NOT NULL,
+    atualizado_em TEXT NOT NULL DEFAULT ${agoraSql},
+    PRIMARY KEY (restaurante_id, whatsapp_jid)
+  );
+  `,
 ];
 
 function transacao(fn) {

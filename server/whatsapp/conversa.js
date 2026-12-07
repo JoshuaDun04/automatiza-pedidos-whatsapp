@@ -1,3 +1,4 @@
+const { db, RESTAURANTE_ID } = require('../db');
 const { obterRestaurante } = require('../servicos/restaurante');
 const { listarProdutos } = require('../servicos/produtos');
 const { criarPedido } = require('../servicos/pedidos');
@@ -5,9 +6,38 @@ const { obterClientePorWhatsapp } = require('../servicos/clientes');
 const { ErroValidacao } = require('../servicos/erros');
 const { formatarPreco, formatarCardapio, formatarItens, formatarValores, formatarDetalhesPedido } = require('./formatacao');
 
-// Sessão em memória por conversa (jid). Se o sistema reiniciar, as conversas
-// em andamento recomeçam do zero (os pedidos já feitos ficam no banco).
-const sessions = new Map();
+// Estado de cada conversa (jid), guardado no banco: se o PC reiniciar no meio
+// de um pedido, o cliente continua de onde parou.
+
+const lerConversa = db.prepare('SELECT dados FROM conversas WHERE restaurante_id = ? AND whatsapp_jid = ?');
+const gravarConversa = db.prepare(`
+  INSERT INTO conversas (restaurante_id, whatsapp_jid, dados) VALUES (?, ?, ?)
+  ON CONFLICT (restaurante_id, whatsapp_jid)
+  DO UPDATE SET dados = excluded.dados, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`);
+
+// Conversas paradas há dias não servem mais (já teriam expirado): limpa ao iniciar.
+db.prepare("DELETE FROM conversas WHERE atualizado_em < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-2 days')").run();
+
+// Cache em memória (o objeto da sessão é alterado ao longo da resposta) com
+// gravação no banco ao fim de cada mensagem processada.
+const cache = new Map();
+const sessions = {
+  get(jid) {
+    if (!cache.has(jid)) {
+      const linha = lerConversa.get(RESTAURANTE_ID, jid);
+      if (linha) cache.set(jid, JSON.parse(linha.dados));
+    }
+    return cache.get(jid);
+  },
+  set(jid, sessao) {
+    cache.set(jid, sessao);
+    this.salvar(jid);
+  },
+  salvar(jid) {
+    const sessao = cache.get(jid);
+    if (sessao) gravarConversa.run(RESTAURANTE_ID, jid, JSON.stringify(sessao));
+  },
+};
 
 // Conversa parada há mais tempo que isso recomeça do início (ex: cliente que
 // largou o pedido no meio e voltou no dia seguinte).
@@ -62,6 +92,7 @@ function pausarBot(jid) {
   const jaPausado = sessao.estado === 'HUMANO';
   sessao.estado = 'HUMANO';
   sessao.ultimaAtividade = Date.now();
+  sessions.set(jid, sessao);
   return !jaPausado;
 }
 
@@ -146,7 +177,7 @@ function finalizarPedido(jid, sessao, nome, trocoPara = null) {
   ];
 }
 
-async function processarMensagem({ jid, texto: textoOriginal, nome }) {
+async function responder({ jid, texto: textoOriginal, nome }) {
   const texto = normalizar(textoOriginal);
   const sessao = getSessao(jid);
   sessao.ultimaAtividade = Date.now();
@@ -242,7 +273,7 @@ async function processarMensagem({ jid, texto: textoOriginal, nome }) {
       }
       // Qualquer outra coisa é tratada como o endereço novo.
       sessao.estado = 'AGUARDANDO_ENDERECO';
-      return processarMensagem({ jid, texto: textoOriginal, nome });
+      return responder({ jid, texto: textoOriginal, nome });
     }
 
     case 'AGUARDANDO_ENDERECO': {
@@ -288,9 +319,23 @@ async function processarMensagem({ jid, texto: textoOriginal, nome }) {
 
     default: {
       resetarSessao(jid);
-      return processarMensagem({ jid, texto: textoOriginal, nome });
+      return responder({ jid, texto: textoOriginal, nome });
     }
   }
 }
 
-module.exports = { processarMensagem, pausarBot, retomarBot };
+// Responde a mensagem e grava no banco o estado final da conversa.
+async function processarMensagem(mensagem) {
+  try {
+    return await responder(mensagem);
+  } finally {
+    sessions.salvar(mensagem.jid);
+  }
+}
+
+// Só para testes: esquece o cache, como se o sistema tivesse reiniciado.
+function limparCacheDeConversas() {
+  cache.clear();
+}
+
+module.exports = { processarMensagem, pausarBot, retomarBot, limparCacheDeConversas };
