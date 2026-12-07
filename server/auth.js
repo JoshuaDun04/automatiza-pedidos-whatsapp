@@ -5,6 +5,44 @@ const path = require('node:path');
 const ARQUIVO_ENV = path.join(__dirname, '..', '.env');
 const DIAS_VALIDADE_TOKEN = 30;
 
+// Sem letras e números que se confundem (0/O, 1/l/I), para o dono conseguir
+// digitar a senha no tablet sem errar.
+const ALFABETO_SENHA = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+// Senha no formato "abcd-efgh-jkmn": 12 caracteres sorteados (~59 bits),
+// forte o bastante e ainda fácil de ler em voz alta.
+function gerarSenha() {
+  const caracteres = Array.from({ length: 12 }, () => ALFABETO_SENHA[crypto.randomInt(ALFABETO_SENHA.length)]);
+  return [0, 4, 8].map((i) => caracteres.slice(i, i + 4).join('')).join('-');
+}
+
+// Limite de tentativas de login por endereço (IP): depois de MAX_FALHAS senhas
+// erradas, bloqueia por MINUTOS_BLOQUEIO. Impede alguém no Wi-Fi do
+// restaurante de testar senhas sem parar.
+const MAX_FALHAS = 5;
+const MINUTOS_BLOQUEIO = 15;
+const falhasPorIp = new Map();
+
+function minutosBloqueado(ip, agora = Date.now()) {
+  const registro = falhasPorIp.get(ip);
+  if (!registro || registro.bloqueadoAte <= agora) return 0;
+  return Math.ceil((registro.bloqueadoAte - agora) / 60000);
+}
+
+function registrarFalha(ip, agora = Date.now()) {
+  let registro = falhasPorIp.get(ip);
+  if (!registro || agora - registro.primeira > MINUTOS_BLOQUEIO * 60000) {
+    registro = { falhas: 0, primeira: agora, bloqueadoAte: 0 };
+  }
+  registro.falhas += 1;
+  if (registro.falhas >= MAX_FALHAS) registro.bloqueadoAte = agora + MINUTOS_BLOQUEIO * 60000;
+  falhasPorIp.set(ip, registro);
+}
+
+function limparFalhas(ip) {
+  falhasPorIp.delete(ip);
+}
+
 // Na primeira vez que o sistema roda, cria o .env com uma senha para o painel
 // e um segredo para assinar os logins. Sem senha, qualquer um no Wi-Fi do
 // restaurante (inclusive clientes) poderia abrir o painel.
@@ -12,7 +50,7 @@ function carregarConfiguracao() {
   if (fs.existsSync(ARQUIVO_ENV)) process.loadEnvFile(ARQUIVO_ENV);
   const faltando = [];
   if (!process.env.PAINEL_SENHA) {
-    process.env.PAINEL_SENHA = crypto.randomBytes(4).toString('hex');
+    process.env.PAINEL_SENHA = gerarSenha();
     faltando.push(`PAINEL_SENHA=${process.env.PAINEL_SENHA}`);
     console.log(`🔑 Senha do painel criada: ${process.env.PAINEL_SENHA} (fica salva no arquivo .env; troque lá se quiser)`);
   }
@@ -53,4 +91,6 @@ function exigirLogin(req, res, next) {
   next();
 }
 
-module.exports = { carregarConfiguracao, login, exigirLogin };
+module.exports = {
+  carregarConfiguracao, gerarSenha, login, exigirLogin, minutosBloqueado, registrarFalha, limparFalhas,
+};

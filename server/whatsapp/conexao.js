@@ -5,6 +5,7 @@ const { Boom } = require('@hapi/boom');
 const pino = require('pino');
 const QRCode = require('qrcode');
 const eventos = require('../eventos');
+const log = require('../log');
 const { obterRestaurante } = require('../servicos/restaurante');
 const { processarMensagem, pausarBot, retomarBot } = require('./conversa');
 const { mensagemDeStatus } = require('./formatacao');
@@ -93,6 +94,7 @@ async function tratarMensagens({ messages, type }) {
       const respostas = await processarMensagem({ jid, texto, nome: msg.pushName });
       for (const resposta of respostas) await enviar(resposta);
     } catch (erro) {
+      log.error({ err: erro }, 'erro ao processar mensagem do WhatsApp');
       console.error('Erro ao processar mensagem:', erro);
     }
   }
@@ -127,6 +129,7 @@ async function conectar() {
     if (connection === 'open') {
       atualizarStatus({ estado: 'conectado', qr: null, numero: esteSock.user?.id?.split(/[:@]/)[0] || null });
       Object.assign(cacheJidDono, { numero: null, jid: null });
+      log.info('WhatsApp conectado');
       console.log('✅ WhatsApp conectado');
     }
 
@@ -134,6 +137,7 @@ async function conectar() {
       if (sock !== esteSock) return; // conexão antiga, já substituída
       const codigo = lastDisconnect?.error instanceof Boom ? lastDisconnect.error.output?.statusCode : null;
       atualizarStatus({ estado: 'desconectado', qr: null, numero: null });
+      log.warn({ codigo }, 'conexão com o WhatsApp fechada');
       if (codigo === DisconnectReason.loggedOut) {
         // Desconectado pelo celular ou pelo painel: apaga a sessão e mostra um QR novo.
         console.log('🔌 WhatsApp desconectado, gerando novo QR code.');
@@ -154,7 +158,10 @@ async function desconectar() {
 eventos.on('pedido', ({ acao, pedido }) => {
   if (acao !== 'status' || pedido.canal !== 'whatsapp' || !pedido.cliente_whatsapp) return;
   const texto = mensagemDeStatus(pedido);
-  if (texto) enviar({ para: pedido.cliente_whatsapp, texto }).catch((erro) => console.error('Erro ao avisar cliente:', erro.message));
+  if (texto) enviar({ para: pedido.cliente_whatsapp, texto }).catch((erro) => {
+    log.error({ err: erro, pedido: pedido.numero }, 'erro ao avisar cliente da mudança de status');
+    console.error('Erro ao avisar cliente:', erro.message);
+  });
 });
 
 module.exports = { conectar, desconectar, obterStatus };
