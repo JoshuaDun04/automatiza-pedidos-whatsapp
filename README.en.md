@@ -98,7 +98,12 @@ flowchart LR
   database server to set up.
 - **Safe on a shared network.** The dashboard requires a password (generated
   on first run), since customers may be on the restaurant's Wi-Fi. Logins
-  use HMAC-signed tokens.
+  use HMAC-signed tokens, and 5 wrong passwords lock that address out for
+  15 minutes. Responses carry security headers (CSP, no framing).
+- **Conversations survive restarts.** Each WhatsApp conversation's state is
+  stored in the database, so a customer can pick up where they left off.
+- **Tested.** Automated tests cover the chat flow, order rules and the API,
+  and run on GitHub Actions on Linux and Windows on every push (`npm test`).
 
 ## Getting started
 

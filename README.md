@@ -93,9 +93,16 @@ flowchart LR
 - **Zero infraestrutura.** O banco usa o SQLite embutido no Node.js
   (`node:sqlite`), com migrações versionadas. Basta instalar o Node, sem
   banco de dados para configurar.
-- **Seguro na rede local.** O painel exige senha (gerada no primeiro uso),
-  porque clientes podem estar no Wi-Fi do restaurante. Os logins são tokens
-  assinados com HMAC.
+- **Seguro na rede local.** O painel exige senha (gerada no primeiro uso,
+  no formato `abcd-efgh-jkmn`), porque clientes podem estar no Wi-Fi do
+  restaurante. Os logins são tokens assinados com HMAC, e depois de 5 senhas
+  erradas o endereço fica bloqueado por 15 minutos. O servidor manda
+  cabeçalhos de segurança (CSP, proibição de embutir o painel em outro site).
+- **Conversas sobrevivem a reinício.** O estado de cada conversa do WhatsApp
+  fica no banco: se o PC desligar no meio de um pedido, o cliente continua de
+  onde parou.
+- **Testado.** Testes automáticos cobrem o fluxo da conversa, as regras de
+  pedido e a API, e rodam no GitHub Actions em Linux e Windows a cada push.
 
 ## Como rodar
 
@@ -125,7 +132,12 @@ aparelho**). Para testar só o painel, sem WhatsApp, coloque
 ```bash
 npm run dev       # servidor com reinício automático (porta 3000)
 npm run dev:web   # painel com recarga instantânea (porta 5173)
+npm test          # testes automáticos (banco em memória, sem WhatsApp)
 ```
+
+**Suporte.** O sistema grava um registro técnico em `dados/logs/sistema.log`
+(erros, quedas do WhatsApp, senhas erradas) e responde em `/api/saude` se
+está no ar, sem precisar de login.
 
 Para mudar o banco, acrescente uma migração nova no fim da lista em
 `server/db.js`. Nunca edite uma migração que já rodou.
@@ -154,7 +166,9 @@ restaurante, o robô para naquela conversa. Ele volta quando a equipe manda
 server/
   index.js            inicia API, painel e WhatsApp
   db.js               banco SQLite e migrações
-  auth.js             senha do painel e tokens de login
+  app.js              monta o servidor (cabeçalhos de segurança, API, painel)
+  auth.js             senha do painel, tokens de login e limite de tentativas
+  log.js              registro técnico em dados/logs/sistema.log
   rotas.js            API REST + canal de eventos (SSE)
   servicos/           regras de negócio: pedidos, produtos, clientes, restaurante
   whatsapp/
@@ -165,6 +179,7 @@ web/src/
   paginas/            Pedidos, Cozinha, Novo pedido, Cardápio, Configurações, WhatsApp
   hooks.js            dados em tempo real
 scripts/demo.js       pedidos de exemplo
+test/                 testes automáticos (node:test)
 ```
 
 ## Roteiro
