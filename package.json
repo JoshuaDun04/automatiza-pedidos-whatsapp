@@ -13,7 +13,8 @@
     "dev:web": "npm --prefix web run dev",
     "build": "npm --prefix web install && npm --prefix web run build",
     "demo": "node --disable-warning=ExperimentalWarning scripts/demo.js",
-    "test": "node --test --disable-warning=ExperimentalWarning --import ./test/preparar.js \"test/**/*.test.js\""
+    "test": "node --test --disable-warning=ExperimentalWarning --import ./test/preparar.js \"test/**/*.test.js\"",
+    "instalador": "node scripts/empacotar.js"
   },
   "dependencies": {
     "@hapi/boom": "^10.0.1",
