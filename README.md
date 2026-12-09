@@ -104,7 +104,20 @@ flowchart LR
 - **Testado.** Testes automáticos cobrem o fluxo da conversa, as regras de
   pedido e a API, e rodam no GitHub Actions em Linux e Windows a cada push.
 
-## Como rodar
+## Instalar no PC do restaurante
+
+Baixe o `AutomatiZA-Instalador-<versão>.exe` em
+[Releases](https://github.com/JoshuaDun04/automatiza-pedidos-whatsapp/releases)
+e siga o [guia de instalação](docs/INSTALACAO.md). O instalador já traz o
+Node.js, liga o sistema junto com o Windows, cria o atalho do painel e faz
+backup diário do banco. Não precisa de administrador.
+
+Para gerar o instalador: `npm run instalador` no Windows, com o
+[Inno Setup 6](https://jrsoftware.org/isdl.php) instalado. O GitHub Actions
+gera o `.exe` em cada PR (em *Artifacts*) e publica em Releases ao criar uma
+tag `v*`.
+
+## Como rodar pelo código-fonte
 
 Pré-requisito: [Node.js](https://nodejs.org) 22.13 ou mais novo.
 
@@ -167,6 +180,9 @@ server/
   index.js            inicia API, painel e WhatsApp
   db.js               banco SQLite e migrações
   app.js              monta o servidor (cabeçalhos de segurança, API, painel)
+  supervisor.js       mantém o sistema no ar (reinicia se cair)
+  caminhos.js         onde ficam os dados (./dados ou PASTA_DADOS)
+  backup.js           backup diário do banco
   auth.js             senha do painel, tokens de login e limite de tentativas
   log.js              registro técnico em dados/logs/sistema.log
   rotas.js            API REST + canal de eventos (SSE)
@@ -179,6 +195,8 @@ web/src/
   paginas/            Pedidos, Cozinha, Novo pedido, Cardápio, Configurações, WhatsApp
   hooks.js            dados em tempo real
 scripts/demo.js       pedidos de exemplo
+scripts/empacotar.js  gera o instalador do Windows
+instalador/           script do Inno Setup, atalhos e ícone
 test/                 testes automáticos (node:test)
 ```
 

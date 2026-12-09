@@ -105,6 +105,14 @@ flowchart LR
 - **Tested.** Automated tests cover the chat flow, order rules and the API,
   and run on GitHub Actions on Linux and Windows on every push (`npm test`).
 
+## Installing on the restaurant's PC
+
+Download `AutomatiZA-Instalador-<version>.exe` from
+[Releases](https://github.com/JoshuaDun04/automatiza-pedidos-whatsapp/releases)
+and follow the [installation guide](docs/INSTALACAO.md) (Portuguese). The
+installer bundles Node.js, starts the system with Windows, adds a dashboard
+shortcut and backs up the database daily. No admin rights needed.
+
 ## Getting started
 
 Requirement: [Node.js](https://nodejs.org) 22.13 or newer.
