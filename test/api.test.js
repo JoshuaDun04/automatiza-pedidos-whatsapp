@@ -47,11 +47,25 @@ test('respostas têm cabeçalhos de segurança', async () => {
   assert.equal(cabecalhos.get('x-powered-by'), null);
 });
 
-test('login com a senha certa devolve token', async () => {
-  const { status, dados } = await chamar('POST', '/login', { senha: 'senha-de-teste' }, false);
-  assert.equal(status, 200);
+test('primeiro acesso cria a conta do dono e já entra', async () => {
+  const estado = await chamar('GET', '/conta/estado', undefined, false);
+  assert.equal(estado.dados.precisaConfigurar, true);
+  assert.equal(estado.dados.podeConfigurarAqui, true);
+
+  const { status, dados } = await chamar('POST', '/conta/primeiro-acesso', {
+    nome: 'Dona Maria', whatsapp: '(92) 98888-7777', senha: 'senha-do-dono',
+  }, false);
+  assert.equal(status, 201);
+  assert.equal(dados.usuario.papel, 'dono');
+  assert.ok(dados.codigoRecuperacao);
   token = dados.token;
-  assert.ok(token);
+});
+
+test('login com WhatsApp e senha devolve token', async () => {
+  const { status, dados } = await chamar('POST', '/login', { identificador: '92988887777', senha: 'senha-do-dono' }, false);
+  assert.equal(status, 200);
+  assert.equal(dados.usuario.nome, 'Dona Maria');
+  assert.ok(dados.token);
 });
 
 test('cria pedido de balcão e muda o status', async () => {
@@ -92,6 +106,8 @@ test('cardápio: criar, editar e desativar produto', async () => {
 });
 
 test('configurações do restaurante', async () => {
+  // O WhatsApp do dono, informado no primeiro acesso, vira o número que recebe os pedidos.
+  assert.equal((await chamar('GET', '/restaurante')).dados.numero_dono, '5592988887777');
   const { dados } = await chamar('PUT', '/restaurante', { taxa_entrega_centavos: 700, numero_dono: '(92) 99999-0000' });
   assert.equal(dados.taxa_entrega_centavos, 700);
   assert.equal(dados.numero_dono, '92999990000');
@@ -101,9 +117,9 @@ test('configurações do restaurante', async () => {
 // Por último, porque bloqueia o IP de teste.
 test('bloqueia o login depois de 5 senhas erradas', async () => {
   for (let i = 0; i < 5; i++) {
-    assert.equal((await chamar('POST', '/login', { senha: 'errada' }, false)).status, 401);
+    assert.equal((await chamar('POST', '/login', { identificador: '92988887777', senha: 'errada' }, false)).status, 401);
   }
-  const bloqueado = await chamar('POST', '/login', { senha: 'senha-de-teste' }, false);
+  const bloqueado = await chamar('POST', '/login', { identificador: '92988887777', senha: 'senha-do-dono' }, false);
   assert.equal(bloqueado.status, 429);
   assert.match(bloqueado.dados.erro, /Tente de novo em 15 min/);
 });

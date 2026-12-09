@@ -4,5 +4,4 @@
 process.env.ARQUIVO_BANCO = ':memory:';
 process.env.LOG = 'desligado';
 process.env.WHATSAPP = 'desligado';
-process.env.PAINEL_SENHA = 'senha-de-teste';
 process.env.SEGREDO_SESSAO = 'segredo-de-teste';

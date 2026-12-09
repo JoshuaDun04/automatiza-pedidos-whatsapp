@@ -102,6 +102,37 @@ const MIGRACOES = [
     PRIMARY KEY (restaurante_id, whatsapp_jid)
   );
   `,
+  // Contas de acesso ao painel. O dono cria a primeira no primeiro uso e
+  // depois cadastra a equipe. E-mail e WhatsApp são opcionais, mas cada um é
+  // único no restaurante (NULL quando vazio). versao_sessao muda a cada troca
+  // de senha e derruba os logins antigos.
+  `
+  CREATE TABLE usuarios (
+    id INTEGER PRIMARY KEY,
+    restaurante_id INTEGER NOT NULL REFERENCES restaurantes(id),
+    nome TEXT NOT NULL,
+    email TEXT,
+    whatsapp TEXT,
+    papel TEXT NOT NULL CHECK (papel IN ('dono', 'funcionario')),
+    senha_hash TEXT NOT NULL,
+    recuperacao_hash TEXT,
+    versao_sessao INTEGER NOT NULL DEFAULT 1,
+    ativo INTEGER NOT NULL DEFAULT 1,
+    criado_em TEXT NOT NULL DEFAULT ${agoraSql},
+    UNIQUE (restaurante_id, email),
+    UNIQUE (restaurante_id, whatsapp)
+  );
+
+  CREATE TABLE codigos_senha (
+    id INTEGER PRIMARY KEY,
+    usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    codigo_hash TEXT NOT NULL,
+    tentativas INTEGER NOT NULL DEFAULT 0,
+    expira_em TEXT NOT NULL,
+    criado_em TEXT NOT NULL DEFAULT ${agoraSql}
+  );
+  CREATE INDEX idx_codigos_senha_usuario ON codigos_senha (usuario_id);
+  `,
 ];
 
 function transacao(fn) {

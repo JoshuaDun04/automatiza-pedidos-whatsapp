@@ -15,7 +15,6 @@ module.exports = {
   DADOS,
   // Mantém o .env na raiz do projeto para quem já usa assim pelo código-fonte.
   ARQUIVO_ENV: process.env.PASTA_DADOS ? path.join(DADOS, 'configuracao.env') : path.join(RAIZ, '.env'),
-  ARQUIVO_SENHA: path.join(DADOS, 'senha-do-painel.txt'),
   BANCO: process.env.ARQUIVO_BANCO || path.join(DADOS, 'sistema.db'),
   SESSAO_WHATSAPP: path.join(DADOS, 'whatsapp_sessao'),
   LOGS: process.env.PASTA_LOGS || path.join(DADOS, 'logs'),

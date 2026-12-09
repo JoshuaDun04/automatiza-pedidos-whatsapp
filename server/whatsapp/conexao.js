@@ -163,4 +163,25 @@ eventos.on('pedido', ({ acao, pedido }) => {
   });
 });
 
-module.exports = { conectar, desconectar, obterStatus };
+// Envia uma mensagem avulsa para um número (ex: código para trocar a senha).
+// Devolve false se o WhatsApp não estiver conectado ou o número não existir.
+let envioDeTeste = null;
+async function enviarParaNumero(numero, texto) {
+  if (envioDeTeste) return envioDeTeste(numero, texto);
+  if (!sock || status.estado !== 'conectado') return false;
+  const [resultado] = (await sock.onWhatsApp(numero)) || [];
+  if (!resultado?.exists) return false;
+  await sock.sendMessage(resultado.jid, { text: texto });
+  return true;
+}
+
+function whatsappConectado() {
+  return !!envioDeTeste || status.estado === 'conectado';
+}
+
+// Só para testes: troca o envio real por uma função.
+function simularEnvio(fn) {
+  envioDeTeste = fn;
+}
+
+module.exports = { conectar, desconectar, obterStatus, enviarParaNumero, whatsappConectado, simularEnvio };
