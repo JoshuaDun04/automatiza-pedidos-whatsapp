@@ -6,6 +6,7 @@ Guia para instalar o **AutomatiZA** no PC do restaurante. Leva uns 10 minutos.
 
 - Um computador com **Windows 10 ou 11** (64 bits), ligado à internet
 - O celular com o **WhatsApp do restaurante** (de preferência um número só para o robô)
+- Um WhatsApp ou e-mail do dono, diferente do número do robô, para receber o código se esquecer a senha
 - O arquivo `AutomatiZA-Instalador-<versão>.exe`
 
 Não precisa instalar mais nada: o instalador já traz tudo.
@@ -23,12 +24,25 @@ Não precisa instalar mais nada: o instalador já traz tudo.
 
 Não é preciso senha de administrador.
 
-## 2. Entrar no painel
+## 2. Criar a conta do dono
 
-O navegador abre sozinho em `http://localhost:3000`.
+O navegador abre sozinho em `http://localhost:3000` com a tela **Criar a
+conta do dono**. Preencha nome, WhatsApp (recebe o código se esquecer a
+senha), e-mail (opcional) e uma senha de pelo menos 8 caracteres.
 
-A senha do painel foi criada na instalação. Para ver: **Menu Iniciar →
-AutomatiZA → Senha do painel**. Anote em um lugar seguro.
+Em seguida aparece o **código de recuperação** (algo como
+`abcd-efgh-jkmn-pqrs`). **Anote em papel e guarde.** Ele troca a senha mesmo
+se o WhatsApp e o e-mail não funcionarem, e só aparece essa vez.
+
+Essa primeira conta só pode ser criada no próprio computador do restaurante.
+Assim ninguém no Wi-Fi cria a conta antes do dono.
+
+## Equipe
+
+Em **Conta e equipe**, o dono cadastra funcionários (nome, WhatsApp ou
+e-mail e uma senha inicial). A equipe entra com o próprio WhatsApp ou e-mail
+e vê pedidos, cozinha e cardápio, mas não muda as configurações. O dono pode
+remover alguém ou definir uma senha nova para essa pessoa.
 
 ## 3. Conectar o WhatsApp
 
@@ -66,8 +80,7 @@ AutomatiZA → Pasta de dados e backups**):
 | --- | --- |
 | `sistema.db` | Banco com pedidos, cardápio e clientes |
 | `backups\` | Uma cópia do banco por dia, dos últimos 30 dias |
-| `configuracao.env` | Senha do painel e outras configurações |
-| `senha-do-painel.txt` | A senha criada na instalação |
+| `configuracao.env` | Configurações (segredo dos logins, e-mail de envio) |
 | `logs\sistema.log` | Registro técnico, para o suporte |
 | `whatsapp_sessao\` | Conexão do WhatsApp (evita escanear o QR de novo) |
 
@@ -89,8 +102,10 @@ mantém pedidos, cardápio, senha e conexão do WhatsApp.
 | O atalho mostra "O AutomatiZA não conseguiu iniciar" | Reinicie o computador e tente de novo. Se continuar, envie `logs\sistema.log` para o suporte. |
 | Tablet não abre o painel | Confira se está no mesmo Wi-Fi e se o Firewall permitiu o *automatiza-servidor* em redes privadas. |
 | Robô parou de responder | Abra o painel em **WhatsApp**. Se pedir QR code, conecte de novo. |
-| Esqueci a senha | Menu Iniciar → AutomatiZA → **Senha do painel**. |
-| Trocar a senha | Edite `PAINEL_SENHA` em `configuracao.env` e reinicie o computador. |
+| Esqueci a senha | Na tela de entrada, **Esqueci minha senha**: chega um código de 6 dígitos no WhatsApp (e no e-mail, se configurado). Sem WhatsApp, use o **código de recuperação** anotado no cadastro. Funcionário: peça ao dono uma senha nova. |
+| Perdi o código de recuperação | Entre no painel e gere outro em **Conta e equipe**. |
+| Trocar a senha | **Conta e equipe → Trocar senha**. Os outros aparelhos pedem login de novo. |
+| Mandar o código também por e-mail | Veja [EMAIL.md](EMAIL.md). |
 | Painel diz "Muitas tentativas erradas" | Espere 15 minutos. |
 | Mudar a porta 3000 | Acrescente `PORTA=3001` em `configuracao.env`. O atalho da área de trabalho continua abrindo a 3000, então abra o novo endereço direto no navegador. |
 

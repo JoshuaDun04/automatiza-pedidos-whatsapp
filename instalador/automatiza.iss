@@ -44,7 +44,6 @@ Type: filesandordirs; Name: "{app}\web"
 [Icons]
 Name: "{autodesktop}\AutomatiZA"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\abrir.vbs"""; IconFilename: "{app}\icone.ico"; Comment: "Abrir o painel de pedidos"
 Name: "{autoprograms}\AutomatiZA\AutomatiZA"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\abrir.vbs"""; IconFilename: "{app}\icone.ico"; Comment: "Abrir o painel de pedidos"
-Name: "{autoprograms}\AutomatiZA\Senha do painel"; Filename: "{localappdata}\AutomatiZA\dados\senha-do-painel.txt"
 Name: "{autoprograms}\AutomatiZA\Pasta de dados e backups"; Filename: "{localappdata}\AutomatiZA\dados"
 ; Liga o sistema junto com o Windows, sem abrir janela.
 Name: "{userstartup}\AutomatiZA"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\iniciar.vbs"""; IconFilename: "{app}\icone.ico"

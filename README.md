@@ -93,10 +93,16 @@ flowchart LR
 - **Zero infraestrutura.** O banco usa o SQLite embutido no Node.js
   (`node:sqlite`), com migrações versionadas. Basta instalar o Node, sem
   banco de dados para configurar.
-- **Seguro na rede local.** O painel exige senha (gerada no primeiro uso,
-  no formato `abcd-efgh-jkmn`), porque clientes podem estar no Wi-Fi do
-  restaurante. Os logins são tokens assinados com HMAC, e depois de 5 senhas
-  erradas o endereço fica bloqueado por 15 minutos. O servidor manda
+- **Contas para o dono e a equipe.** No primeiro acesso, o dono cria a
+  conta no próprio PC do restaurante (ninguém no Wi-Fi consegue criar
+  antes) e depois cadastra a equipe. Entra-se com WhatsApp ou e-mail. Senhas
+  guardadas com scrypt; trocar a senha derruba os logins antigos.
+- **Esqueci a senha.** Código de 6 dígitos enviado pelo próprio robô no
+  WhatsApp e, se configurado, por e-mail ([SMTP](docs/EMAIL.md)). Sem
+  nenhum dos dois, vale o código de recuperação mostrado no cadastro.
+- **Seguro na rede local.** Clientes podem estar no Wi-Fi do restaurante:
+  os logins são tokens assinados com HMAC, e depois de 5 senhas ou códigos
+  errados o endereço fica bloqueado por 15 minutos. O servidor manda
   cabeçalhos de segurança (CSP, proibição de embutir o painel em outro site).
 - **Conversas sobrevivem a reinício.** O estado de cada conversa do WhatsApp
   fica no banco: se o PC desligar no meio de um pedido, o cliente continua de
@@ -130,9 +136,8 @@ npm run demo      # opcional: cria pedidos de exemplo
 npm start
 ```
 
-Abra `http://localhost:3000` e entre com a senha que aparece no terminal
-(ela fica salva no arquivo `.env`). O terminal também mostra o endereço
-para abrir o painel em outros aparelhos da rede.
+Abra `http://localhost:3000` e crie a conta do dono. O terminal também
+mostra o endereço para abrir o painel em outros aparelhos da rede.
 
 Para ativar o robô, vá em **WhatsApp** no painel e escaneie o QR code com o
 celular do restaurante (**Configurações → Aparelhos conectados → Conectar
@@ -183,10 +188,10 @@ server/
   supervisor.js       mantém o sistema no ar (reinicia se cair)
   caminhos.js         onde ficam os dados (./dados ou PASTA_DADOS)
   backup.js           backup diário do banco
-  auth.js             senha do painel, tokens de login e limite de tentativas
+  auth.js             hash de senhas, tokens de login e limite de tentativas
   log.js              registro técnico em dados/logs/sistema.log
   rotas.js            API REST + canal de eventos (SSE)
-  servicos/           regras de negócio: pedidos, produtos, clientes, restaurante
+  servicos/           regras de negócio: pedidos, produtos, clientes, restaurante, usuários, e-mail
   whatsapp/
     conversa.js       fluxo da conversa (independente da Baileys)
     conexao.js        conexão com o WhatsApp (Baileys)
