@@ -1,11 +1,10 @@
 const { DatabaseSync } = require('node:sqlite');
 const fs = require('node:fs');
-const path = require('node:path');
+const caminhos = require('./caminhos');
 
-const PASTA_DADOS = path.join(__dirname, '..', 'dados');
-fs.mkdirSync(PASTA_DADOS, { recursive: true });
+fs.mkdirSync(caminhos.DADOS, { recursive: true });
 
-const db = new DatabaseSync(process.env.ARQUIVO_BANCO || path.join(PASTA_DADOS, 'sistema.db'));
+const db = new DatabaseSync(caminhos.BANCO);
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
 
 // Por enquanto o sistema atende um restaurante só, mas todas as tabelas já têm
@@ -92,6 +91,47 @@ const MIGRACOES = [
     criado_em TEXT NOT NULL DEFAULT ${agoraSql}
   );
   CREATE INDEX idx_pedido_historico_pedido ON pedido_historico (pedido_id);
+  `,
+  // Conversas do WhatsApp em andamento, para sobreviverem a um reinício do PC.
+  `
+  CREATE TABLE conversas (
+    restaurante_id INTEGER NOT NULL REFERENCES restaurantes(id),
+    whatsapp_jid TEXT NOT NULL,
+    dados TEXT NOT NULL,
+    atualizado_em TEXT NOT NULL DEFAULT ${agoraSql},
+    PRIMARY KEY (restaurante_id, whatsapp_jid)
+  );
+  `,
+  // Contas de acesso ao painel. O dono cria a primeira no primeiro uso e
+  // depois cadastra a equipe. E-mail e WhatsApp são opcionais, mas cada um é
+  // único no restaurante (NULL quando vazio). versao_sessao muda a cada troca
+  // de senha e derruba os logins antigos.
+  `
+  CREATE TABLE usuarios (
+    id INTEGER PRIMARY KEY,
+    restaurante_id INTEGER NOT NULL REFERENCES restaurantes(id),
+    nome TEXT NOT NULL,
+    email TEXT,
+    whatsapp TEXT,
+    papel TEXT NOT NULL CHECK (papel IN ('dono', 'funcionario')),
+    senha_hash TEXT NOT NULL,
+    recuperacao_hash TEXT,
+    versao_sessao INTEGER NOT NULL DEFAULT 1,
+    ativo INTEGER NOT NULL DEFAULT 1,
+    criado_em TEXT NOT NULL DEFAULT ${agoraSql},
+    UNIQUE (restaurante_id, email),
+    UNIQUE (restaurante_id, whatsapp)
+  );
+
+  CREATE TABLE codigos_senha (
+    id INTEGER PRIMARY KEY,
+    usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    codigo_hash TEXT NOT NULL,
+    tentativas INTEGER NOT NULL DEFAULT 0,
+    expira_em TEXT NOT NULL,
+    criado_em TEXT NOT NULL DEFAULT ${agoraSql}
+  );
+  CREATE INDEX idx_codigos_senha_usuario ON codigos_senha (usuario_id);
   `,
 ];
 

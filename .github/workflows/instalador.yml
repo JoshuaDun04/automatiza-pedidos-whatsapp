@@ -1,0 +1,47 @@
+name: Instalador Windows
+
+# Gera o AutomatiZA-Instalador-<versão>.exe. Em PRs e na main, o arquivo fica
+# disponível em "Artifacts" na página da execução. Ao criar uma tag v* (ex:
+# v0.4.0), o instalador também é publicado em Releases.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --no-progress -y
+          }
+      - run: npm run instalador
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutomatiZA-Instalador
+          path: dist-instalador/AutomatiZA-Instalador-*.exe
+          if-no-files-found: error
+      - name: Publicar em Releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" (Get-Item dist-instalador/AutomatiZA-Instalador-*.exe).FullName --title "AutomatiZA ${{ github.ref_name }}" --generate-notes

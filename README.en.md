@@ -96,9 +96,25 @@ flowchart LR
 - **Zero infrastructure.** It uses the SQLite built into Node.js
   (`node:sqlite`) with versioned migrations. Just install Node, with no
   database server to set up.
-- **Safe on a shared network.** The dashboard requires a password (generated
-  on first run), since customers may be on the restaurant's Wi-Fi. Logins
-  use HMAC-signed tokens.
+- **Accounts for the owner and staff.** On first run the owner creates an
+  account on the restaurant's own PC, then adds staff. Login by WhatsApp or
+  email; scrypt-hashed passwords; changing a password logs out other devices.
+- **Forgot password.** A 6-digit code sent by the bot over WhatsApp and,
+  if configured, by email (SMTP). Otherwise, a recovery code shown at signup.
+- **Safe on a shared network.** Logins use HMAC-signed tokens, and 5 wrong
+  passwords or codes lock that address out for 15 minutes. Responses carry security headers (CSP, no framing).
+- **Conversations survive restarts.** Each WhatsApp conversation's state is
+  stored in the database, so a customer can pick up where they left off.
+- **Tested.** Automated tests cover the chat flow, order rules and the API,
+  and run on GitHub Actions on Linux and Windows on every push (`npm test`).
+
+## Installing on the restaurant's PC
+
+Download `AutomatiZA-Instalador-<version>.exe` from
+[Releases](https://github.com/JoshuaDun04/automatiza-pedidos-whatsapp/releases)
+and follow the [installation guide](docs/INSTALACAO.md) (Portuguese). The
+installer bundles Node.js, starts the system with Windows, adds a dashboard
+shortcut and backs up the database daily. No admin rights needed.
 
 ## Getting started
 
@@ -113,9 +129,9 @@ npm run demo      # optional: creates sample orders
 npm start
 ```
 
-Open `http://localhost:3000` and log in with the password shown in the
-terminal (it's saved in the `.env` file). The terminal also shows the
-address for opening the dashboard on other devices on the network.
+Open `http://localhost:3000` and create the owner account. The terminal
+also shows the address for opening the dashboard on other devices on the
+network.
 
 To turn on the chatbot, open **WhatsApp** in the dashboard and scan the QR
 code with the restaurant's phone. To try only the dashboard without

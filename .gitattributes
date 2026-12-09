@@ -1,0 +1,4 @@
+# Arquivos do instalador do Windows: manter CRLF e não converter a codificação.
+instalador/*.vbs -text
+instalador/*.iss -text
+instalador/*.ico binary

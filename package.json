@@ -1,6 +1,6 @@
 {
   "name": "automatiza-pdv",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "description": "AutomatiZA: sistema de pedidos para restaurantes com atendimento no WhatsApp",
   "private": true,
   "main": "server/index.js",
@@ -8,16 +8,19 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "start": "node server/index.js",
-    "dev": "node --watch server/index.js",
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server/index.js",
     "dev:web": "npm --prefix web run dev",
     "build": "npm --prefix web install && npm --prefix web run build",
-    "demo": "node scripts/demo.js"
+    "demo": "node --disable-warning=ExperimentalWarning scripts/demo.js",
+    "test": "node --test --disable-warning=ExperimentalWarning --import ./test/preparar.js \"test/**/*.test.js\"",
+    "instalador": "node scripts/empacotar.js"
   },
   "dependencies": {
     "@hapi/boom": "^10.0.1",
-    "@whiskeysockets/baileys": "^6.7.9",
+    "@whiskeysockets/baileys": "^6.7.24",
     "express": "^5.1.0",
+    "nodemailer": "^10.6.5",
     "pino": "^9.4.0",
     "qrcode": "^1.5.4"
   },

@@ -3,26 +3,12 @@ const { carregarConfiguracao } = require('./auth');
 carregarConfiguracao();
 
 const os = require('node:os');
-const path = require('node:path');
-const fs = require('node:fs');
-const express = require('express');
-const rotas = require('./rotas');
+const { criarApp } = require('./app');
 const whatsapp = require('./whatsapp/conexao');
+const log = require('./log');
+const { agendarBackups } = require('./backup');
 
 const PORTA = Number(process.env.PORTA) || 3000;
-const PASTA_PAINEL = path.join(__dirname, '..', 'web', 'dist');
-
-const app = express();
-app.use('/api', rotas);
-
-// Painel web (gerado por `npm run build`). Qualquer rota que não seja da API
-// devolve o index.html, e o próprio painel decide qual tela mostrar.
-if (fs.existsSync(PASTA_PAINEL)) {
-  app.use(express.static(PASTA_PAINEL));
-  app.get('/{*caminho}', (req, res) => res.sendFile(path.join(PASTA_PAINEL, 'index.html')));
-} else {
-  app.get('/', (req, res) => res.send('Painel ainda não foi gerado. Rode <code>npm run build</code> e reinicie.'));
-}
 
 // Endereços para abrir o painel em outros aparelhos da mesma rede (tablet da
 // cozinha, celular do dono).
@@ -32,12 +18,38 @@ function enderecosNaRede() {
     .map((i) => `http://${i.address}:${PORTA}`);
 }
 
-app.listen(PORTA, '0.0.0.0', () => {
+const servidor = criarApp().listen(PORTA, '0.0.0.0', () => {
+  log.info({ porta: PORTA }, 'sistema iniciado');
   console.log(`\n🍽️  Sistema no ar: http://localhost:${PORTA}`);
   enderecosNaRede().forEach((e) => console.log(`   Na rede do restaurante: ${e}`));
   console.log('');
+  iniciarTarefas();
 });
 
-if (process.env.WHATSAPP !== 'desligado') {
-  whatsapp.conectar().catch((erro) => console.error('Erro ao iniciar o WhatsApp:', erro));
+// Porta ocupada quase sempre quer dizer que o sistema já está aberto (o dono
+// clicou no atalho de novo). Sai sem erro, para o supervisor não insistir.
+servidor.on('error', (erro) => {
+  if (erro.code !== 'EADDRINUSE') throw erro;
+  console.log(`A porta ${PORTA} já está em uso: o sistema provavelmente já está aberto em http://localhost:${PORTA}`);
+  log.warn({ porta: PORTA }, 'porta em uso, encerrando');
+  process.exit(0);
+});
+
+// Só depois de abrir a porta: se já houver outra cópia rodando, esta sai sem
+// conectar uma segunda vez no WhatsApp.
+function iniciarTarefas() {
+  agendarBackups();
+  if (process.env.WHATSAPP !== 'desligado') {
+    whatsapp.conectar().catch((erro) => {
+      log.error({ err: erro }, 'erro ao iniciar o WhatsApp');
+      console.error('Erro ao iniciar o WhatsApp:', erro);
+    });
+  }
 }
+
+process.on('uncaughtException', (erro) => {
+  log.fatal({ err: erro }, 'erro não tratado');
+  console.error(erro);
+  process.exit(1);
+});
+process.on('unhandledRejection', (erro) => log.error({ err: erro }, 'promessa rejeitada sem tratamento'));

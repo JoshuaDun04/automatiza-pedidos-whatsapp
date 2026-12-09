@@ -93,11 +93,37 @@ flowchart LR
 - **Zero infraestrutura.** O banco usa o SQLite embutido no Node.js
   (`node:sqlite`), com migrações versionadas. Basta instalar o Node, sem
   banco de dados para configurar.
-- **Seguro na rede local.** O painel exige senha (gerada no primeiro uso),
-  porque clientes podem estar no Wi-Fi do restaurante. Os logins são tokens
-  assinados com HMAC.
+- **Contas para o dono e a equipe.** No primeiro acesso, o dono cria a
+  conta no próprio PC do restaurante (ninguém no Wi-Fi consegue criar
+  antes) e depois cadastra a equipe. Entra-se com WhatsApp ou e-mail. Senhas
+  guardadas com scrypt; trocar a senha derruba os logins antigos.
+- **Esqueci a senha.** Código de 6 dígitos enviado pelo próprio robô no
+  WhatsApp e, se configurado, por e-mail ([SMTP](docs/EMAIL.md)). Sem
+  nenhum dos dois, vale o código de recuperação mostrado no cadastro.
+- **Seguro na rede local.** Clientes podem estar no Wi-Fi do restaurante:
+  os logins são tokens assinados com HMAC, e depois de 5 senhas ou códigos
+  errados o endereço fica bloqueado por 15 minutos. O servidor manda
+  cabeçalhos de segurança (CSP, proibição de embutir o painel em outro site).
+- **Conversas sobrevivem a reinício.** O estado de cada conversa do WhatsApp
+  fica no banco: se o PC desligar no meio de um pedido, o cliente continua de
+  onde parou.
+- **Testado.** Testes automáticos cobrem o fluxo da conversa, as regras de
+  pedido e a API, e rodam no GitHub Actions em Linux e Windows a cada push.
 
-## Como rodar
+## Instalar no PC do restaurante
+
+Baixe o `AutomatiZA-Instalador-<versão>.exe` em
+[Releases](https://github.com/JoshuaDun04/automatiza-pedidos-whatsapp/releases)
+e siga o [guia de instalação](docs/INSTALACAO.md). O instalador já traz o
+Node.js, liga o sistema junto com o Windows, cria o atalho do painel e faz
+backup diário do banco. Não precisa de administrador.
+
+Para gerar o instalador: `npm run instalador` no Windows, com o
+[Inno Setup 6](https://jrsoftware.org/isdl.php) instalado. O GitHub Actions
+gera o `.exe` em cada PR (em *Artifacts*) e publica em Releases ao criar uma
+tag `v*`.
+
+## Como rodar pelo código-fonte
 
 Pré-requisito: [Node.js](https://nodejs.org) 22.13 ou mais novo.
 
@@ -110,9 +136,8 @@ npm run demo      # opcional: cria pedidos de exemplo
 npm start
 ```
 
-Abra `http://localhost:3000` e entre com a senha que aparece no terminal
-(ela fica salva no arquivo `.env`). O terminal também mostra o endereço
-para abrir o painel em outros aparelhos da rede.
+Abra `http://localhost:3000` e crie a conta do dono. O terminal também
+mostra o endereço para abrir o painel em outros aparelhos da rede.
 
 Para ativar o robô, vá em **WhatsApp** no painel e escaneie o QR code com o
 celular do restaurante (**Configurações → Aparelhos conectados → Conectar
@@ -125,7 +150,12 @@ aparelho**). Para testar só o painel, sem WhatsApp, coloque
 ```bash
 npm run dev       # servidor com reinício automático (porta 3000)
 npm run dev:web   # painel com recarga instantânea (porta 5173)
+npm test          # testes automáticos (banco em memória, sem WhatsApp)
 ```
+
+**Suporte.** O sistema grava um registro técnico em `dados/logs/sistema.log`
+(erros, quedas do WhatsApp, senhas erradas) e responde em `/api/saude` se
+está no ar, sem precisar de login.
 
 Para mudar o banco, acrescente uma migração nova no fim da lista em
 `server/db.js`. Nunca edite uma migração que já rodou.
@@ -154,9 +184,14 @@ restaurante, o robô para naquela conversa. Ele volta quando a equipe manda
 server/
   index.js            inicia API, painel e WhatsApp
   db.js               banco SQLite e migrações
-  auth.js             senha do painel e tokens de login
+  app.js              monta o servidor (cabeçalhos de segurança, API, painel)
+  supervisor.js       mantém o sistema no ar (reinicia se cair)
+  caminhos.js         onde ficam os dados (./dados ou PASTA_DADOS)
+  backup.js           backup diário do banco
+  auth.js             hash de senhas, tokens de login e limite de tentativas
+  log.js              registro técnico em dados/logs/sistema.log
   rotas.js            API REST + canal de eventos (SSE)
-  servicos/           regras de negócio: pedidos, produtos, clientes, restaurante
+  servicos/           regras de negócio: pedidos, produtos, clientes, restaurante, usuários, e-mail
   whatsapp/
     conversa.js       fluxo da conversa (independente da Baileys)
     conexao.js        conexão com o WhatsApp (Baileys)
@@ -165,6 +200,9 @@ web/src/
   paginas/            Pedidos, Cozinha, Novo pedido, Cardápio, Configurações, WhatsApp
   hooks.js            dados em tempo real
 scripts/demo.js       pedidos de exemplo
+scripts/empacotar.js  gera o instalador do Windows
+instalador/           script do Inno Setup, atalhos e ícone
+test/                 testes automáticos (node:test)
 ```
 
 ## Roteiro
