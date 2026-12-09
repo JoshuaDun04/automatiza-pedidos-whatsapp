@@ -2,8 +2,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const express = require('express');
 const rotas = require('./rotas');
-
-const PASTA_PAINEL = path.join(__dirname, '..', 'web', 'dist');
+const { PAINEL: PASTA_PAINEL } = require('./caminhos');
 
 // Cabeçalhos que dizem ao navegador para não deixar outro site embutir o
 // painel nem rodar scripts de fora. O QR code do WhatsApp é uma imagem data:.

@@ -1,8 +1,6 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
-const path = require('node:path');
-
-const ARQUIVO_ENV = path.join(__dirname, '..', '.env');
+const { DADOS, ARQUIVO_ENV, ARQUIVO_SENHA } = require('./caminhos');
 const DIAS_VALIDADE_TOKEN = 30;
 
 // Sem letras e números que se confundem (0/O, 1/l/I), para o dono conseguir
@@ -52,13 +50,21 @@ function carregarConfiguracao() {
   if (!process.env.PAINEL_SENHA) {
     process.env.PAINEL_SENHA = gerarSenha();
     faltando.push(`PAINEL_SENHA=${process.env.PAINEL_SENHA}`);
-    console.log(`🔑 Senha do painel criada: ${process.env.PAINEL_SENHA} (fica salva no arquivo .env; troque lá se quiser)`);
+    console.log(`🔑 Senha do painel criada: ${process.env.PAINEL_SENHA} (fica salva em ${ARQUIVO_ENV}; troque lá se quiser)`);
   }
   if (!process.env.SEGREDO_SESSAO) {
     process.env.SEGREDO_SESSAO = crypto.randomBytes(32).toString('hex');
     faltando.push(`SEGREDO_SESSAO=${process.env.SEGREDO_SESSAO}`);
   }
-  if (faltando.length) fs.appendFileSync(ARQUIVO_ENV, `${faltando.join('\n')}\n`);
+  if (faltando.length) {
+    fs.mkdirSync(DADOS, { recursive: true });
+    fs.appendFileSync(ARQUIVO_ENV, `${faltando.join('\n')}\n`);
+  }
+  // No PC do restaurante o sistema roda sem janela de terminal: a senha fica
+  // num arquivo que o atalho "Senha do painel" abre.
+  if (faltando.some((linha) => linha.startsWith('PAINEL_SENHA='))) {
+    fs.writeFileSync(ARQUIVO_SENHA, `Senha do painel AutomatiZA: ${process.env.PAINEL_SENHA}\r\n\r\nPara trocar, edite PAINEL_SENHA no arquivo ${ARQUIVO_ENV} e reinicie o computador.\r\n`);
+  }
 }
 
 function assinar(texto) {

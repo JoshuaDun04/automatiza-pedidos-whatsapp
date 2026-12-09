@@ -1,5 +1,4 @@
 const fs = require('node:fs');
-const path = require('node:path');
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys');
 const { Boom } = require('@hapi/boom');
 const pino = require('pino');
@@ -10,7 +9,7 @@ const { obterRestaurante } = require('../servicos/restaurante');
 const { processarMensagem, pausarBot, retomarBot } = require('./conversa');
 const { mensagemDeStatus } = require('./formatacao');
 
-const PASTA_SESSAO = path.join(__dirname, '..', '..', 'dados', 'whatsapp_sessao');
+const { SESSAO_WHATSAPP: PASTA_SESSAO } = require('../caminhos');
 
 // Mensagens do próprio número mais antigas que isso são histórico sincronizado
 // ao conectar, não alguém da equipe respondendo agora.

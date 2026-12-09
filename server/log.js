@@ -1,11 +1,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const pino = require('pino');
+const { LOGS: PASTA_LOGS } = require('./caminhos');
 
 // Registro técnico em dados/logs/sistema.log (JSON, uma linha por evento).
 // O terminal continua com as mensagens amigáveis para o dono do restaurante;
 // este arquivo serve para o suporte entender o que aconteceu no PC do cliente.
-const PASTA_LOGS = process.env.PASTA_LOGS || path.join(__dirname, '..', 'dados', 'logs');
 
 function criarLog() {
   if (process.env.LOG === 'desligado') return pino({ enabled: false });

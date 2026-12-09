@@ -1,11 +1,10 @@
 const { DatabaseSync } = require('node:sqlite');
 const fs = require('node:fs');
-const path = require('node:path');
+const caminhos = require('./caminhos');
 
-const PASTA_DADOS = path.join(__dirname, '..', 'dados');
-fs.mkdirSync(PASTA_DADOS, { recursive: true });
+fs.mkdirSync(caminhos.DADOS, { recursive: true });
 
-const db = new DatabaseSync(process.env.ARQUIVO_BANCO || path.join(PASTA_DADOS, 'sistema.db'));
+const db = new DatabaseSync(caminhos.BANCO);
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
 
 // Por enquanto o sistema atende um restaurante só, mas todas as tabelas já têm
