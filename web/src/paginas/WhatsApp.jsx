@@ -1,6 +1,6 @@
 import { api } from '../api';
 
-export default function WhatsApp({ whatsapp }) {
+export default function WhatsApp({ whatsapp, usuario }) {
   async function desconectar() {
     if (!window.confirm('Desconectar o WhatsApp? O robô para de responder até escanearem um QR code novo.')) return;
     try {
@@ -19,7 +19,7 @@ export default function WhatsApp({ whatsapp }) {
         <>
           <p className="status-conexao ok">✅ Conectado{whatsapp.numero && <> ao número <b>+{whatsapp.numero}</b></>}</p>
           <p className="suave">O robô está respondendo os clientes. Para usar outro número, desconecte e escaneie de novo.</p>
-          <button type="button" className="botao fantasma perigo" onClick={desconectar}>Desconectar</button>
+          {usuario.papel === 'dono' && <button type="button" className="botao fantasma perigo" onClick={desconectar}>Desconectar</button>}
         </>
       )}
 

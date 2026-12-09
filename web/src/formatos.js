@@ -49,3 +49,9 @@ export const ACOES_STATUS = {
 
 export const NOMES_TIPO = { retirada: 'Retirada', entrega: 'Entrega', local: 'Consumo no local' };
 export const NOMES_PAGAMENTO = { pix: 'Pix', cartao: 'Cartão', dinheiro: 'Dinheiro' };
+
+// "5592999990000" → "+55 (92) 99999-0000"
+export function formatarWhatsapp(numero) {
+  const m = String(numero || '').match(/^55(\d{2})(\d{4,5})(\d{4})$/);
+  return m ? `+55 (${m[1]}) ${m[2]}-${m[3]}` : `+${numero}`;
+}

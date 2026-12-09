@@ -34,7 +34,7 @@ async function requisicao(metodo, caminho, corpo) {
     body: corpo !== undefined ? JSON.stringify(corpo) : undefined,
   });
   const dados = await resposta.json().catch(() => ({}));
-  if (resposta.status === 401 && caminho !== '/login') aoExpirarLogin();
+  if (resposta.status === 401 && obterToken()) aoExpirarLogin();
   if (!resposta.ok) throw new Error(dados.erro || `Erro ${resposta.status}`);
   return dados;
 }
@@ -44,6 +44,7 @@ export const api = {
   post: (caminho, corpo = {}) => requisicao('POST', caminho, corpo),
   put: (caminho, corpo) => requisicao('PUT', caminho, corpo),
   patch: (caminho, corpo) => requisicao('PATCH', caminho, corpo),
+  delete: (caminho) => requisicao('DELETE', caminho),
 };
 
 // ---- Eventos em tempo real (um único EventSource para o painel inteiro) ----
